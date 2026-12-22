@@ -10,9 +10,13 @@ const Channel = struct {
 };
 
 const ClientEvent = union(enum) {
-    message: anyerror![]u8,
-    trigger: anyerror![]u8,
+    message: std.Io.Reader.DelimiterError![]u8,
+    trigger: []u8,
 };
+
+pub fn readLine(r: *std.Io.Reader) std.Io.Reader.DelimiterError![]u8 {
+    return r.takeSentinel('\n');
+}
 
 const Server = struct {
     user: std.StringHashMap(User),
@@ -30,13 +34,17 @@ const Server = struct {
         var buf: [1024]ClientEvent = undefined;
         var s = std.Io.Select(ClientEvent).init(self.io, &buf);
 
-        try s.concurrent(.message, std.Io.Reader.takeSentinel, .{rdi, '\n'});
+        try s.concurrent(.message, readLine, .{rdi});
 
         while(true) {
-            const val = s.await();
+            const val = try s.await();
             switch (val) {
-                .message => |text| if (text) |line| std.debug.print("{s}", .{line}), 
-                .trigger => |trigger| if (trigger) |line| std.debug.print("{s}", .{line}),
+                .message => |text| {
+                    std.debug.print("{s}\n", .{try text});
+                    try s.concurrent(.message, readLine, .{rdi});
+                    },
+                    
+                .trigger => |trigger| std.debug.print("{s}", .{trigger}),
             }
         }
 
