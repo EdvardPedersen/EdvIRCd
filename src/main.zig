@@ -9,6 +9,11 @@ const Channel = struct {
 
 };
 
+const ClientEvent = union(enum) {
+    message: anyerror![]u8,
+    trigger: anyerror![]u8,
+};
+
 const Server = struct {
     user: std.StringHashMap(User),
     channels: std.StringHashMap(Channel),
@@ -17,16 +22,23 @@ const Server = struct {
     pub fn establish(self: *Server, conn: std.Io.net.Stream) !void {
         defer conn.close(self.io);
         var rcv: [1024]u8 = undefined;
-        //var snd: [1024]u8 = undefined;
 
         var reader = conn.reader(self.io, &rcv);
-        //var writer = conn.writer(self.io, snd);
 
-        var rdi = &reader.interface;
+        const rdi = &reader.interface;
 
-        const message = try rdi.takeSentinel('\n');
-        std.debug.print("{s}\n", .{message});
-        //_ = writer;
+        var buf: [1024]ClientEvent = undefined;
+        var s = std.Io.Select(ClientEvent).init(self.io, &buf);
+
+        try s.concurrent(.message, std.Io.Reader.takeSentinel, .{rdi, '\n'});
+
+        while(true) {
+            const val = s.await();
+            switch (val) {
+                .message => |text| if (text) |line| std.debug.print("{s}", .{line}), 
+                .trigger => |trigger| if (trigger) |line| std.debug.print("{s}", .{line}),
+            }
+        }
 
     }
 };
