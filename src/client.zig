@@ -33,6 +33,17 @@ pub fn main(init: std.process.Init) !void {
     try std.posix.tcsetattr(std.Io.File.stdin().handle, .NOW, term);
 
 
+    var sz: std.posix.winsize = undefined;
+    _ = std.c.ioctl(0, std.posix.T.IOCGWINSZ, &sz);
+
+    std.debug.print("{}\n", .{sz.row});
+    std.debug.print("{}\n", .{sz.col});
+    std.debug.print("{}\n", .{sz.xpixel});
+    std.debug.print("{}\n", .{sz.ypixel});
+
+    std.debug.print("Char width {}\n", .{sz.xpixel / sz.col});
+    std.debug.print("Char height {}\n", .{sz.ypixel / sz.row});
+
     var enc = std.base64.standard;
     var num: u8 = 0;
     while(true) {
