@@ -1,6 +1,8 @@
 const std = @import("std");
 const Io = std.Io;
 
+
+
 pub fn set_color(col: *[300]u8, step: u8) void {
     for(0..10) |x| {
         for(0..10) |y| {
@@ -11,6 +13,7 @@ pub fn set_color(col: *[300]u8, step: u8) void {
         }
     }
 }
+
 
 pub fn main(init: std.process.Init) !void {
     const io = init.io;
