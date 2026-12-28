@@ -55,8 +55,8 @@ const Tile = struct {
     }
 
     pub fn draw(self: *Tile, write: *std.Io.Writer, x: u32, y: u32) !void {
-        var buf: [4096]u8 = undefined;
-        const tmp = try std.mem.print(&buf, "\x1b[{};{}H\x1b_Gq=1,i={},a=p\x1b\\", .{x, y, self.id});
+        var buf: [256]u8 = undefined;
+        const tmp = try std.mem.print(&buf, "\x1b[{};{}H\x1b_GC=1,i={},a=p\x1b\\", .{x, y, self.id});
         _ = try write.write(tmp);
         try write.flush();
     }
@@ -100,11 +100,12 @@ pub fn main(init: std.process.Init) !void {
         for(1..10) |x| {
             for(1..10) |y| {
                 try t.draw(stdout, @truncate(x), @truncate(y));
+                _ = try stdin.takeDelimiter('\\');
             }
         }
         num = (num + 1) % 255;
         //std.debug.print("HELLO {s}\n", .{tmp});
-        try t.update(stdout, num, 255-num, 0);
-        _ = try stdin.takeDelimiter('\\');
+        //try t.update(stdout, num, 255-num, 0);
+        //_ = try stdin.takeDelimiter('\\');
     }
 }
