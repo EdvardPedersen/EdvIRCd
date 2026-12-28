@@ -29,9 +29,15 @@ const Tile = struct {
         for(0..self.height) |y| {
             for(0..self.width) |x| {
                 const offset = (y * self.width + x) * 3;
-                self.mmap.memory[offset] = red;
-                self.mmap.memory[offset + 1] = green;
-                self.mmap.memory[offset + 2] = blue;
+                if(x == self.width / 2 or y == self.height / 2) {
+                    self.mmap.memory[offset] = green;
+                    self.mmap.memory[offset + 1] = red;
+                    self.mmap.memory[offset + 2] = blue;
+                } else {
+                    self.mmap.memory[offset] = red;
+                    self.mmap.memory[offset + 1] = green;
+                    self.mmap.memory[offset + 2] = blue;
+                }
             }
         }
         try self.mmap.write(self.io);
@@ -42,8 +48,15 @@ const Tile = struct {
         try self.create_shm(self.io);
         defer self.mmap.destroy(self.io);
         try self.set_color(red, green, blue);
-        var buf: [1024]u8 = undefined;
-        const tmp = try std.mem.print(&buf, "\x1b_Gt=s,C=1,i={},a=T,f=24,s={},v={};{s}\x1b\\", .{self.id, self.width, self.height, self.encoded_fname[0..self.encoded_fname_len]});
+        var buf: [4096]u8 = undefined;
+        const tmp = try std.mem.print(&buf, "\x1b_Gt=s,i={},a=t,f=24,s={},v={};{s}\x1b\\", .{self.id, self.width, self.height, self.encoded_fname[0..self.encoded_fname_len]});
+        _ = try write.write(tmp);
+        try write.flush();
+    }
+
+    pub fn draw(self: *Tile, write: *std.Io.Writer, x: u32, y: u32) !void {
+        var buf: [4096]u8 = undefined;
+        const tmp = try std.mem.print(&buf, "\x1b[{};{}H\x1b_Gq=1,i={},a=p\x1b\\", .{x, y, self.id});
         _ = try write.write(tmp);
         try write.flush();
     }
@@ -81,10 +94,17 @@ pub fn main(init: std.process.Init) !void {
     var num: u8 = 0;
 
     var t: Tile = .{.io = io};
+    try t.update(stdout, num, 255-num, 0);
+    _ = try stdin.takeDelimiter('\\');
     while(true) {
-        try t.update(stdout, num, 255-num, 0);
+        for(1..10) |x| {
+            for(1..10) |y| {
+                try t.draw(stdout, @truncate(x), @truncate(y));
+            }
+        }
         num = (num + 1) % 255;
-        _ = try stdin.takeDelimiter('\\');
         //std.debug.print("HELLO {s}\n", .{tmp});
+        try t.update(stdout, num, 255-num, 0);
+        _ = try stdin.takeDelimiter('\\');
     }
 }
